@@ -218,8 +218,8 @@ shape, not real lyrics.
 The tracker fix you asked for is in: any visit to `/k/<code>` (or the sync
 editor) reports as the fixed label `nfc-lyrics-nbl` in analytics, never the
 real code — see `lib/nfc.js`. It also skips the cookie banner and the
-consent-gated scroll/engagement timers, same as clicks elsewhere on the site
-don't need consent.
+scroll/engagement timers. Since 2026-12-07 nothing at all is tracked without a
+yes, so a scan is only counted for someone who already accepted on the site.
 
 **Also done (2026-09-29):** your written commentary email transcribed into
 `content/lyrics/drafts/*.json` for all 10 songs you'd written (UV Catastrophe
