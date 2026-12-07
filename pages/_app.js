@@ -46,8 +46,8 @@ export default function App({ Component, pageProps }) {
   // router.pathname is the route pattern ("/k/[code]"), not the real URL, so
   // this check never touches an actual cassette code — it just recognizes the
   // route. A cassette's own page skips the site's cookie banner: it's reached
-  // by a physical tag, not by browsing, and it already carries no consent-
-  // gated tracking to ask permission for (see lib/tracker.js). The dev-only
+  // by a physical tag, not by browsing. With no banner to answer, a visit there
+  // is only counted for someone who already said yes (see lib/tracker.js). The dev-only
   // tools under /dev/ skip it too — it would sit on top of the player controls
   // they exist to show off.
   const hideBanner = isGatedPath(router.pathname) || router.pathname.startsWith("/dev/");

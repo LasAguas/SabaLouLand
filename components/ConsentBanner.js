@@ -1,8 +1,6 @@
-// Consent gate for the tracking that needs it (returning-visitor cookie, scroll
-// depth, time-on-page). Pageviews, clicks, referrer, UTM, device and country run
-// on legitimate interest and are recorded either way — declining is a real
-// choice, not a no-op: it stops the persistent cookie and the engagement
-// beacons.
+// Consent gate for ALL tracking: the first-party analytics, the newsletter's
+// visit record and the Meta Pixel. Nothing runs until "accept"; declining, or
+// not answering, sends nothing.
 //
 // Same cookie names and semantics as the command's stock banner
 // (`sl_consent` / `sl_ret`); only the presentation is the site's own, since the

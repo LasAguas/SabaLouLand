@@ -2,10 +2,11 @@
 //
 // Two calls, both to the dashboard's public, CORS-open, credential-free API:
 //   on mount   POST /api/forms-public/track   → records the visit: referrer, UTM,
-//              language (device / OS / browser / geo are derived server-side)
+//              language (device / OS / browser / geo are derived server-side).
+//              ONLY with cookie consent; without it, waits until it's given
 //   on submit  POST /api/forms-public/submit  → the sign-up itself, carrying
-//              source_path and the same session_token, so the sign-up is
-//              attributed back to that visit
+//              source_path and, with consent, the same session_token, so the
+//              sign-up is attributed back to that visit
 //
 // Fields collected: email (required), name, city. Per the skill, the API
 // SILENTLY DROPS any field the dashboard form hasn't enabled — so Name and City
@@ -20,7 +21,7 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useLanguage } from "../lib/useLanguage";
 import { readUTM, sessionToken } from "../lib/signupTracking";
-import { track } from "../lib/tracker";
+import { onConsent, track } from "../lib/tracker";
 
 const API_BASE = process.env.NEXT_PUBLIC_LAS_AGUAS_API || "https://lasaguasproductions.com";
 const SLUG = process.env.NEXT_PUBLIC_NEWSLETTER_FORM_SLUG || "";
@@ -41,8 +42,9 @@ export default function Newsletter() {
   const [message, setMessage] = useState("");
   const token = useRef(null);
 
-  // Record the visit once. Fire-and-forget — analytics never blocks the page.
-  useEffect(() => {
+  // Record the visit once, if and when cookies are accepted. Fire-and-forget —
+  // analytics never blocks the page.
+  useEffect(() => onConsent(() => {
     token.current = sessionToken();
     if (!FORM_ID) return;
     fetch(`${API_BASE}/api/forms-public/track`, {
@@ -57,7 +59,7 @@ export default function Newsletter() {
         language: navigator.language,
       }),
     }).catch(() => {});
-  }, []);
+  }), []);
 
   const wired = Boolean(SLUG);
   const busy = state === "sending";
@@ -89,13 +91,14 @@ export default function Newsletter() {
       slug: SLUG,
       email: email.trim(),
       source_path: window.location.pathname,
-      session_token: token.current,
       language: lang,
       consent: true,
       // consent_id is deliberately omitted: the dashboard rejects a mismatch,
       // and the statement shown here isn't registered there yet.
       hp,
     };
+    // there is no token unless cookies were accepted
+    if (token.current) payload.session_token = token.current;
     // only send what was actually filled in
     if (name.trim()) payload.name = name.trim();
     if (city.trim()) payload.city = city.trim();

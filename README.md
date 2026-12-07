@@ -85,7 +85,7 @@ and the painted one meet invisibly.
 
 **The newsletter posts straight to the Las Aguas dashboard**, per the
 `las-aguas-signup-form` skill in `skills/`. Two calls: `forms-public/track` on
-mount records the visit (referrer, UTM, language; device and geo are derived
+mount (only with cookie consent) records the visit (referrer, UTM, language; device and geo are derived
 server-side), and `forms-public/submit` on send carries the same
 `session_token`, which is what attributes the sign-up back to that visit. Both
 endpoints are deliberately CORS-open and credential-free, so there's no API
@@ -111,9 +111,9 @@ Anything with `data-track-type` is click-tracked by a delegated listener — see
 the nav chips, socials, contact link and impressum. Keep `data-track-platform`
 to the exact strings the command lists, so numbers line up across artist sites.
 
-**Consent.** Pageviews, clicks, referrer, UTM, device and country run on
-legitimate interest and are always recorded. The returning-visitor cookie,
-scroll depth and time-on-page need consent and are gated behind
-`components/ConsentBanner.js` (cookies `sl_consent` / `sl_ret`, same semantics
-as the command's stock banner — only the presentation is the site's own). No IP,
-User-Agent, email or name is ever stored.
+**Consent.** Nothing is sent or stored for analytics until the visitor accepts in
+`components/ConsentBanner.js`: no pageviews, clicks, session id, newsletter visit
+record or Meta Pixel. This differs from the command's stock script, which records
+pageviews and clicks without consent. The only cookie written on "decline" is
+`sl_consent`, which remembers the answer. No IP, User-Agent, email or name is
+ever stored by the tracker.
