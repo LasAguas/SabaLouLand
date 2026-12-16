@@ -1,6 +1,6 @@
-// Consent gate for ALL tracking: the first-party analytics, the newsletter's
-// visit record and the Meta Pixel. Nothing runs until "accept"; declining, or
-// not answering, sends nothing.
+// Consent gate for all tracking: the site's own analytics (pageviews, clicks,
+// scroll, time, returning visitor), the sign-up form's visit count and the Meta
+// Pixel. Nothing of it runs before "accept"; see lib/tracker.js.
 //
 // Same cookie names and semantics as the command's stock banner
 // (`sl_consent` / `sl_ret`); only the presentation is the site's own, since the

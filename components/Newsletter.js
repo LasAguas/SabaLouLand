@@ -5,8 +5,10 @@
 //              language (device / OS / browser / geo are derived server-side).
 //              ONLY with cookie consent; without it, waits until it's given
 //   on submit  POST /api/forms-public/submit  → the sign-up itself, carrying
-//              source_path and, with consent, the same session_token, so the
-//              sign-up is attributed back to that visit
+//              source_path and the same session_token, so the sign-up is
+//              attributed back to that visit
+// The visit call and the session_token are only for someone who accepted
+// cookies. Without that, the form stores and sends nothing until submitted.
 //
 // Fields collected: email (required), name, city. Per the skill, the API
 // SILENTLY DROPS any field the dashboard form hasn't enabled — so Name and City
@@ -17,11 +19,11 @@
 // Set NEXT_PUBLIC_NEWSLETTER_FORM_SLUG (required) and
 // NEXT_PUBLIC_NEWSLETTER_FORM_ID (optional — without it the sign-up still works,
 // but its referrer/UTM are blank). See TODO.md.
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useLanguage } from "../lib/useLanguage";
 import { readUTM, sessionToken } from "../lib/signupTracking";
-import { onConsent, track } from "../lib/tracker";
+import { getConsent, onConsent, track } from "../lib/tracker";
 
 const API_BASE = process.env.NEXT_PUBLIC_LAS_AGUAS_API || "https://lasaguasproductions.com";
 const SLUG = process.env.NEXT_PUBLIC_NEWSLETTER_FORM_SLUG || "";
@@ -40,26 +42,27 @@ export default function Newsletter() {
   const [hp, setHp] = useState(""); // honeypot
   const [state, setState] = useState("idle"); // idle | sending | done | pending | error
   const [message, setMessage] = useState("");
-  const token = useRef(null);
 
-  // Record the visit once, if and when cookies are accepted. Fire-and-forget —
-  // analytics never blocks the page.
-  useEffect(() => onConsent(() => {
-    token.current = sessionToken();
-    if (!FORM_ID) return;
-    fetch(`${API_BASE}/api/forms-public/track`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      keepalive: true,
-      body: JSON.stringify({
-        formId: FORM_ID,
-        sessionToken: token.current,
-        referrer: document.referrer,
-        utm: readUTM(),
-        language: navigator.language,
+  // Record the visit once. Fire-and-forget — analytics never blocks the page.
+  useEffect(
+    () =>
+      onConsent(() => {
+        if (!FORM_ID) return;
+        fetch(`${API_BASE}/api/forms-public/track`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          keepalive: true,
+          body: JSON.stringify({
+            formId: FORM_ID,
+            sessionToken: sessionToken(),
+            referrer: document.referrer,
+            utm: readUTM(),
+            language: navigator.language,
+          }),
+        }).catch(() => {});
       }),
-    }).catch(() => {});
-  }), []);
+    []
+  );
 
   const wired = Boolean(SLUG);
   const busy = state === "sending";
@@ -91,14 +94,13 @@ export default function Newsletter() {
       slug: SLUG,
       email: email.trim(),
       source_path: window.location.pathname,
+      session_token: getConsent() === "true" ? sessionToken() : undefined,
       language: lang,
       consent: true,
       // consent_id is deliberately omitted: the dashboard rejects a mismatch,
       // and the statement shown here isn't registered there yet.
       hp,
     };
-    // there is no token unless cookies were accepted
-    if (token.current) payload.session_token = token.current;
     // only send what was actually filled in
     if (name.trim()) payload.name = name.trim();
     if (city.trim()) payload.city = city.trim();
